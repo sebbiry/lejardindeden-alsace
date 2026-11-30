@@ -1,0 +1,23 @@
+name: Verification SEO Jardin d'Eden
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [seo-geo-sepultures]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate static SEO
+        run: python3 scripts/verify-seo.py
+      - name: Validate IndexNow without submitting
+        run: python3 scripts/indexnow.py --dry-run
+      - name: Diagnose live Cloudflare routes (read only)
+        run: python3 scripts/verify-seo.py --live

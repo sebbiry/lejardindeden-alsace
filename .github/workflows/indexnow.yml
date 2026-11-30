@@ -1,0 +1,32 @@
+name: IndexNow Jardin d'Eden
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.html'
+      - 'sitemap.xml'
+      - 'assets/**'
+      - 'a4c9e732bd1f4868a26e5c9017fb83d2.txt'
+      - 'scripts/indexnow.py'
+      - '.github/workflows/indexnow.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jardin-eden-indexnow-production
+  cancel-in-progress: false
+jobs:
+  submit:
+    if: github.ref == 'refs/heads/main' && github.repository == 'sebbiry/lejardindeden-alsace'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/verify-seo.py
+      - name: Verify live release and notify changed pages
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: python3 scripts/indexnow.py
