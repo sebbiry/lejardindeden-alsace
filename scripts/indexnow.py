@@ -23,7 +23,7 @@ assert urls and len(set(urls)) == len(urls)
 def path_for(url):
     u = urlsplit(url)
     assert u.scheme == "https" and u.netloc == HOST and not u.query and not u.fragment
-    assert u.path == "/" or re.fullmatch(r"/[a-z0-9-]+\.html", u.path), url
+    assert u.path == "/" or re.fullmatch(r"/(?:[a-z0-9-]+/)*[a-z0-9-]+\.html", u.path), url
     return "index.html" if u.path == "/" else u.path[1:]
 paths = {u: path_for(u) for u in urls}
 assert (ROOT / (KEY + ".txt")).read_text().strip() == KEY
