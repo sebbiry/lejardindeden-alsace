@@ -45,6 +45,7 @@ if (mobileQuote && pageQuote) mobileQuote.href = pageQuote.href;
 
 // Do not load Analytics, or queue visits, before a positive choice.
 (() => {
+  if (!['lejardindeden-alsace.fr', 'www.lejardindeden-alsace.fr'].includes(location.hostname)) return;
   const id = 'G-C2QQJ38ZC7';
   const key = 'eden-audience-v1';
   const footer = document.querySelector('footer');
@@ -54,7 +55,7 @@ if (mobileQuote && pageQuote) mobileQuote.href = pageQuote.href;
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (saved && saved.until > Date.now()) choice = saved.allow === true;
-    if (location.pathname === '/demande-envoyee.html') {
+    if (/^\/demande-envoyee(?:\.html)?\/?$/.test(location.pathname)) {
       sent = sessionStorage.getItem('eden-quote-sent') === '1';
       sessionStorage.removeItem('eden-quote-sent');
     }

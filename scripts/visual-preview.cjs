@@ -46,6 +46,43 @@ const paths = ['/', '/entretien-sepultures-haut-rhin.html', '/entretien-tombe-ri
       await page.goto(origin+'/contact.html?formule='+n);
       assert.equal(await page.locator('#emailQuoteForm select[name=service]').inputValue(),'abonnement annuel — '+n+' passages');
     }
+    await page.goto(origin+'/entretien-tombe-rixheim.html');
+    await page.getByRole('link',{name:'Demander un devis pour Rixheim'}).click();
+    assert.equal(await page.inputValue('#place'),'Rixheim');
+    await page.goto(origin+'/nettoyage-tombe.html');
+    await page.locator('.mobile-cta a[href*="contact"]').click();
+    assert.equal(await page.inputValue('#service'),'nettoyage de tombe');
+    await page.fill('input[name=name]', 'Test');
+    await page.fill('#email','test@example.org');
+    await page.fill('#place','Rixheim');
+    const original = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width=2400;
+      canvas.height=1200;
+      return canvas.toDataURL().split(',')[1];
+    });
+    let requests = 0;
+    const bodies = [];
+    // The form is handled entirely in this browser test, never forwarded.
+    await page.route('https://formspree.io/**', async route => {
+      if (route.request().method() !== 'POST') return route.abort();
+      requests++;
+      bodies.push(route.request().postDataBuffer().toString('latin1'));
+      await route.fulfill({status: requests===1?403:200,headers:{'Access-Control-Allow-Origin':origin},body:'{}'});
+    });
+    const send = page.locator('#emailQuoteForm button[type=submit]');
+    await page.setInputFiles('#photo',{name:'original.png',mimeType:'image/png',buffer:Buffer.from(original,'base64')});
+    await send.click();
+    await page.getByText(/Envoi refusé/).waitFor({timeout:5000});
+    assert.equal(requests,1);
+    assert.ok(bodies[0].includes('photo-devis.jpg') && !bodies[0].includes('original.png'));
+    await page.click('#removePhoto');
+    assert.equal(await page.inputValue('#place'),'Rixheim');
+    await send.click();
+    await page.waitForURL(origin+'/demande-envoyee.html',{timeout:5000});
+    assert.equal(requests,2);
+    assert.ok(!bodies[1].includes('name="attachment"'));
+    console.log('Mobile quote, resized photo and fallback OK. Network intercepted.');
     assert.deepEqual(errors,[]);
     console.log('Mobile menu and subscription preselection OK. No form sent.');
     await context.close();
