@@ -48,9 +48,13 @@ const paths = ['/', '/entretien-sepultures-haut-rhin.html', '/entretien-tombe-ri
     }
     await page.goto(origin+'/entretien-tombe-rixheim.html');
     await page.getByRole('link',{name:'Demander un devis pour Rixheim'}).click();
+    await page.waitForURL('**/contact.html?commune=Rixheim');
     assert.equal(await page.inputValue('#place'),'Rixheim');
     await page.goto(origin+'/nettoyage-tombe.html');
-    await page.locator('.mobile-cta a[href*="contact"]').click();
+    const quote = page.locator('.mobile-cta a[href*="contact"]');
+    assert.equal(await quote.evaluate(a=>a.href),origin+'/contact.html?service=nettoyage');
+    await quote.click();
+    await page.waitForURL('**/contact.html?service=nettoyage');
     assert.equal(await page.inputValue('#service'),'nettoyage de tombe');
     await page.fill('input[name=name]', 'Test');
     await page.fill('#email','test@example.org');
