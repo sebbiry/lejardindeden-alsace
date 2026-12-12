@@ -8,12 +8,37 @@
   const copyText = document.getElementById('quoteCopyText');
   let sending = false;
   const params = new URLSearchParams(window.location.search);
+  const services = new Map([
+    ['nettoyage', 'nettoyage de tombe'], ['fleurissement', 'fleurissement / arrosage'],
+    ['regulier', 'entretien régulier'], ['rechampissage', 'rechampissage des lettres'],
+    ['amenagement', 'aménagement paysager de sépulture'], ['autres', 'jardinage / bricolage / nettoyage']
+  ]);
+  const town = params.get('commune');
+  if (['Rixheim', 'Mulhouse', 'Saint-Louis', 'Huningue', 'Belfort'].includes(town)) {
+    form.elements.place.value = town;
+  }
   const formula = params.get('formule');
   if (['2', '4', '6'].includes(formula)) {
     form.elements.service.value = `abonnement annuel — ${formula} passages`;
-  } else if (params.get('service') === 'rechampissage') {
-    form.elements.service.value = 'rechampissage des lettres';
+  } else if (services.has(params.get('service'))) {
+    form.elements.service.value = services.get(params.get('service'));
   }
+  const photo = document.getElementById('photo');
+  const remove = document.getElementById('removePhoto');
+  function validatePhoto() {
+    const file = photo.files[0];
+    remove.hidden = !file;
+    const invalid = file && (file.size > 5 * 1024 * 1024 || !['image/jpeg','image/webp','image/png'].includes(file.type));
+    photo.setCustomValidity(invalid ? 'Choisissez une image JPG, PNG ou WebP de 5 Mo maximum, ou retirez la photo.' : '');
+    if (invalid) photo.reportValidity();
+  }
+  photo.addEventListener('change', validatePhoto);
+  remove.addEventListener('click', () => {
+    photo.value = '';
+    validatePhoto();
+    status.textContent = 'Photo retirée. Vous pouvez envoyer votre demande sans photo.';
+    photo.focus();
+  });
   function requestText() {
     const data = new FormData(form);
     return [
@@ -53,6 +78,7 @@
     event.preventDefault();
     if (sending || !form.reportValidity()) return;
     const data = new FormData(form);
+    if (!photo.files.length) data.delete('attachment');
     if (data.get('_gotcha')) return;
     updateBackup();
     sending = true;
@@ -60,13 +86,19 @@
     submit.textContent = 'Envoi en cours…';
     status.textContent = 'Transmission de votre demande en cours…';
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const timeout = setTimeout(() => controller.abort(), photo.files.length ? 60000 : 15000);
     try {
       const response = await fetch(form.action, {
         method: 'POST', headers: {'Accept': 'application/json'},
         body: data, signal: controller.signal
       });
+      if (!response.ok && data.has('attachment') && [400,403,413,415,422].includes(response.status)) {
+        status.textContent = 'Envoi refusé. Retirez la photo et renvoyez le devis, puis joignez la photo par e-mail ou SMS.';
+        status.focus();
+        return;
+      }
       if (!response.ok) throw new Error('Service unavailable');
+      try { sessionStorage.setItem('eden-quote-sent', '1'); } catch {}
       window.location.assign('/demande-envoyee.html');
     } catch {
       status.textContent = 'L’envoi n’a pas pu être confirmé. Votre demande reste affichée. Vous pouvez réessayer ou utiliser « Par e-mail » ou « Par SMS » ci-dessous, puis appuyer sur Envoyer dans votre messagerie.';
