@@ -9,7 +9,7 @@
   let sending = false;
   const params = new URLSearchParams(window.location.search);
   const services = new Map([
-    ['nettoyage', 'entretien de sépulture'], ['fleurissement', 'fleurissement / arrosage'],
+    ['nettoyage', 'nettoyage de tombe'], ['fleurissement', 'fleurissement / arrosage'],
     ['regulier', 'abonnement annuel'], ['rechampissage', 'rechampissage des lettres'],
     ['amenagement', 'aménagement paysager de sépulture'], ['autres', 'jardinage / bricolage / nettoyage']
   ]);

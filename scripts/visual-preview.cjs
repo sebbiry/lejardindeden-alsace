@@ -44,7 +44,27 @@ const paths = ['/', '/entretien-sepultures-haut-rhin.html', '/entretien-tombe-ri
     await page.screenshot({path:'preview-output/menu-mobile.png'});
     for (const n of ['2','4','6']) {
       await page.goto(origin+'/contact.html?formule='+n);
-      assert.equal(await page.locator('#emailQuoteForm select[name=service]').inputValue(),'abonnement annuel — '+n+' passages');
+      assert.equal(await page.locator('#emailQuoteForm select[name=service]').inputValue(),'abonnement annuel');
+      assert.equal(await page.inputValue('[name=passages]:checked'),n);
+      assert.equal(await page.locator('#annualDetails').isVisible(),true);
+      assert.equal(await page.locator('[name=tombe]').first().evaluate(el=>el.validity.valueMissing),true);
+      for (const [type, rates] of [['simple',{2:140,4:240,6:330}],['double',{2:220,4:400,6:540}]]) {
+        const name = 'Tombe '+type;
+        await page.getByRole('radio',{name}).check();
+        assert.equal(await page.innerText('#annualRate'),rates[n]+' € par an');
+        const fields = await page.locator('#emailQuoteForm').evaluate(form=>{
+          const data = new FormData(form);
+          return [data.get('tombe'),data.get('passages')];
+        });
+        assert.deepEqual(fields,[name,n]);
+        for (const id of ['#quoteEmail','#quoteSms']) {
+          const message = decodeURIComponent(await page.getAttribute(id,'href'));
+          assert(message.includes(name) && message.includes(n+' passages par an'));
+        }
+      }
+      await page.selectOption('#service','nettoyage de tombe');
+      assert.equal(await page.locator('#annualDetails').isHidden(),true);
+      assert.equal(await page.locator('#emailQuoteForm').evaluate(form=>new FormData(form).has('tombe')),false);
     }
     await page.goto(origin+'/entretien-tombe-rixheim.html');
     await page.getByRole('link',{name:'Demander un devis pour Rixheim'}).click();
