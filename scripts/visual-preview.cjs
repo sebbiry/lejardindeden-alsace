@@ -42,6 +42,13 @@ const paths = ['/', '/entretien-sepultures-haut-rhin.html', '/entretien-tombe-ri
     await page.locator('.services-toggle').click();
     assert.equal(await page.locator('#services-submenu').isVisible(),true);
     await page.screenshot({path:'preview-output/menu-mobile.png'});
+    await page.goto(origin+'/guides.html');
+    await page.locator('.menu-btn').click();
+    await page.locator('.services-toggle').click();
+    const menuLinks = page.locator('#services-submenu a');
+    assert.equal(await menuLinks.last().isVisible(),true);
+    assert.deepEqual((await menuLinks.allTextContents()).slice(-3),['Guides & conseils','Toussaint','Autres services']);
+    assert.equal(await page.locator('main h2 a + a').count(),0);
     for (const n of ['2','4','6']) {
       await page.goto(origin+'/contact.html?formule='+n);
       assert.equal(await page.locator('#emailQuoteForm select[name=service]').inputValue(),'abonnement annuel');
