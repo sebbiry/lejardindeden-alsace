@@ -37,6 +37,16 @@ const paths = ['/', '/entretien-sepultures-haut-rhin.html', '/entretien-tombe-ri
       console.log('Mobile render OK: '+path);
     }
     await page.goto(origin+'/');
+    const compare = page.locator('.eden-compare');
+    const prices = compare.locator('table');
+    assert.equal(await prices.isVisible(),false);
+    await compare.locator('summary').click();
+    assert.equal(await prices.isVisible(),true);
+    assert.equal(await prices.locator('tbody tr').count(),4);
+    assert.equal(await compare.evaluate(el=>el.scrollWidth <= el.clientWidth+1),true);
+    await compare.locator('summary').click();
+    assert.equal(await prices.isVisible(),false);
+    await page.goto(origin+'/');
     await page.locator('.menu-btn').click();
     assert.equal(await page.locator('.menu-btn').getAttribute('aria-expanded'),'true');
     await page.locator('.services-toggle').click();
