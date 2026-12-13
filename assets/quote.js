@@ -10,7 +10,7 @@
   const params = new URLSearchParams(window.location.search);
   const services = new Map([
     ['nettoyage', 'nettoyage de tombe'], ['fleurissement', 'fleurissement / arrosage'],
-    ['regulier', 'entretien régulier'], ['rechampissage', 'rechampissage des lettres'],
+    ['regulier', 'abonnement annuel'], ['rechampissage', 'rechampissage des lettres'],
     ['amenagement', 'aménagement paysager de sépulture'], ['autres', 'jardinage / bricolage / nettoyage']
   ]);
   const town = params.get('commune');
@@ -19,10 +19,25 @@
   }
   const formula = params.get('formule');
   if (['2', '4', '6'].includes(formula)) {
-    form.elements.service.value = `abonnement annuel — ${formula} passages`;
+    form.elements.service.value = 'abonnement annuel';
+    form.elements.passages.value = formula;
   } else if (services.has(params.get('service'))) {
     form.elements.service.value = services.get(params.get('service'));
   }
+  const details = document.getElementById('annualDetails');
+  const prices = {
+    'Tombe simple': {2:140, 4:240, 6:330},
+    'Tombe double': {2:220, 4:400, 6:540}
+  };
+  function showPlan() {
+    details.disabled = details.hidden = form.elements.service.value !== 'abonnement annuel';
+    const price = prices[form.elements.tombe.value]?.[form.elements.passages.value];
+    document.getElementById('annualRate').textContent = price ? price + ' € par an' : '';
+  }
+  form.addEventListener('input', showPlan);
+  form.addEventListener('change', showPlan);
+  window.addEventListener('pageshow', () => { showPlan(); updateBackup(); });
+  showPlan();
   const photo = document.getElementById('photo');
   const remove = document.getElementById('removePhoto');
   function validatePhoto() {
@@ -65,6 +80,8 @@
     const data = new FormData(form);
     return [
       `Bonjour, je souhaite un devis pour ${data.get('service') || 'une prestation'}.`,
+      ...(!details.disabled ? [data.get('tombe') || 'Type de tombe à préciser',
+        data.get('passages') ? data.get('passages') + ' passages par an' : 'Fréquence à préciser'] : []),
       `Nom : ${data.get('name') || '—'}`,
       `E-mail : ${data.get('email') || '—'}`,
       `Téléphone : ${data.get('phone') || '—'}`,
